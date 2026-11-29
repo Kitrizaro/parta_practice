@@ -53,6 +53,36 @@
   --ui-primary:#4c466b; --ui-primary-hover:#5d547e; --ui-accent:#e1d2ff;
   --ui-selected:#484660;
 }
+:root[data-theme="light"] .home[data-world="34"] {
+  --ui-panel:rgba(242,236,250,.96);
+  --ui-card:rgba(252,248,255,.96);
+  --ui-inset:rgba(232,222,244,.97);
+  --ui-control:rgba(240,233,249,.97);
+  --ui-hover:#e7dbf4;
+  --ui-ink:#30243f;
+  --ui-secondary:#58496a;
+  --ui-edge:#917eaa;
+  --ui-soft-edge:rgba(103,82,129,.38);
+}
+:root[data-theme="dark"] .home[data-world="34"] {
+  --ui-panel:rgba(35,29,50,.95);
+  --ui-card:rgba(45,37,61,.95);
+  --ui-inset:rgba(61,49,82,.97);
+  --ui-control:rgba(51,43,71,.97);
+  --ui-hover:#493c65;
+  --ui-ink:#f7f1ff;
+  --ui-secondary:#dbcee9;
+  --ui-edge:#82729d;
+  --ui-soft-edge:rgba(166,145,189,.42);
+}
+:root[data-theme="dark"] .home[data-world="34"] .studio-home-hero::after {
+  background:linear-gradient(90deg,rgba(16,20,24,.85),rgba(16,20,24,.77) min(61%,540px),rgba(16,20,24,.22) min(81%,800px),transparent min(100%,1040px));
+}
+@media (max-width:800px) {
+  :root[data-theme="dark"] .home[data-world="34"] .studio-home-hero::after {
+    background:linear-gradient(90deg,rgba(16,20,24,.85),rgba(16,20,24,.77) 75%,rgba(16,20,24,.55));
+  }
+}
 :root:is([data-parta-world="56"],[data-parta-ui="server"]){
   --ui-primary:#335679; --ui-primary-hover:#284965; --ui-accent:#315b87;
   --ui-selected:#d1e4f2;
@@ -87,7 +117,13 @@
   .home-masthead .world-tabs { grid-column:1/-1; grid-row:2; width:100%; justify-self:stretch; }
   .home-masthead .world-tabs button { flex:1; min-width:0; min-height:40px; }
 }
-@media (max-width:400px) { .lab-brand { gap:10px; } .lab-brand span { padding-inline-start:10px; max-width:15ch; } }
+@media (max-width:400px) {
+  .home-masthead { column-gap:8px; }
+  .home-tools { gap:4px; }
+  .lab-brand { max-width:100%; min-width:0; gap:6px; }
+  .lab-brand .logo { width:clamp(55px,18vw,72px); flex:none; }
+  .lab-brand span { min-width:0; padding-inline-start:6px; font-size:12px; overflow-wrap:anywhere; }
+}
 
 /* Map controls float individually. A shared grid owns the title and both
    action groups, including the second title row on small screens. */
@@ -191,7 +227,7 @@
   :root[data-theme="dark"] :is(.brief,.board,.workbench,.task-title,.task-actions,.game-footer,.server-bar,.top,.meeting-current,.coach-brand,.coach-actions,.dialog,.story-guide,.route-brief,.route-list,.p33-plan-reference,.story-dialogue39,.signal-tabs39,.visual-rules,.visual-clues,.visual-board,.visual-preview,.audit-changes51,.radio-field,.audit-answers,.status-panel,.lesson-card48,.cabin-room-content56,.p31-analogy,.p31-sort-rule,.p31-nav-side,.p32-route-controls) {
     background:var(--ui-panel)!important; color:var(--ui-ink)!important; border-color:var(--ui-soft-edge)!important;
   }
-  :root[data-theme="dark"] :is(.take-track,.card,.slot,.prop-chip,.strategy-choice,.task-badge,.command,.inventory,.request,.rules,.plan-step,.audit,.clue-sample48,.visual-choice,.result-card details,.budget,.lesson-card48 button,.task-picker48 button,.offer-art,.state-chip,.filled,.route-dir78,.audit-cell51,.kit,.memory-slots51,.read-tabs button,.plan-rule52,.program,.coach-hint,.coach-hint-copy,.coach-options button,.p31-command,.tower-step-alert,.sig38-decisions button,.p31-mini-tag,.answer-chip) {
+  :root[data-theme="dark"] :is(.take-track,.card,.slot,.strategy-choice,.task-badge,.command,.inventory,.request,.rules,.plan-step,.audit,.clue-sample48,.visual-choice,.result-card details,.budget,.lesson-card48 button,.task-picker48 button,.offer-art,.state-chip,.filled,.route-dir78,.audit-cell51,.kit,.memory-slots51,.read-tabs button,.plan-rule52,.program,.coach-hint,.coach-hint-copy,.coach-options button,.p31-command,.tower-step-alert,.sig38-decisions button,.p31-mini-tag,.answer-chip) {
     background-color:var(--ui-card)!important; border-color:var(--ui-soft-edge)!important; color:var(--ui-ink)!important;
   }
   :root[data-theme="dark"] :is(.card.selected,.slot.selected,.is-selected78,.visual-choice[aria-pressed=true],.visual-choice.selected,.request.selected,.program .has-command,.task-badge[aria-current],.command.selected,.prop-chip.selected,.stage-rail .stage-resume61) {
@@ -213,7 +249,7 @@
 }
 
 @layer parta-paint {
-  :root[data-theme] button.fullscreen-button:is([data-action="fullscreen"],[data-do="fullscreen"]) {
+  :root[data-theme] button:is(.fullscreen-button,.facilitator-button):is([data-action],[data-do]) {
     display:grid!important;
     place-items:center;
     flex:none;
@@ -231,10 +267,10 @@
     background:var(--ui-selected)!important;
     color:var(--ui-accent)!important;
   }
-  :root[data-theme] button.fullscreen-button:hover:not(:disabled) {
+  :root[data-theme] button:is(.fullscreen-button,.facilitator-button):hover:not(:disabled) {
     background:var(--ui-hover)!important;
   }
-  .fullscreen-button > .ui-icon {
+  :is(.fullscreen-button,.facilitator-button) > .ui-icon {
     width:20px!important;
     height:20px!important;
     flex:none!important;
@@ -244,6 +280,12 @@
 @media (prefers-reduced-transparency:reduce) {
   :root { --ui-panel:#f8f9f3; --ui-card:#fffff9; --ui-inset:#e2ebe3; --ui-control:#f0f6ee; }
   :root[data-theme="dark"] { --ui-panel:#112029; --ui-card:#1f3039; --ui-inset:#273b42; --ui-control:#243741; }
+  :root[data-theme="light"] .home[data-world="34"] {
+    --ui-panel:#f2ecfa; --ui-card:#fcf8ff; --ui-inset:#e8def4; --ui-control:#f0e9f9;
+  }
+  :root[data-theme="dark"] .home[data-world="34"] {
+    --ui-panel:#231d32; --ui-card:#2d253d; --ui-inset:#3d3152; --ui-control:#332b47;
+  }
 }
 
 @layer parta-paint {
@@ -417,6 +459,12 @@
     --theme-toggle-ink:#c9baa1;
     --theme-icon-x:var(--theme-sun-x,-3px);
     --theme-icon-y:-13px;
+  }
+  :root[data-theme] .home[data-world="34"] .home-tools .theme-button {
+    --theme-toggle-bg:var(--ui-control);
+    --theme-toggle-hover:var(--ui-hover);
+    --theme-toggle-edge:var(--ui-edge);
+    --theme-toggle-ink:var(--ui-accent);
   }
   :root[data-theme] :is(button.theme-button,.top button[data-action="theme"]):hover:not(:disabled) {
     background:var(--theme-toggle-hover)!important;

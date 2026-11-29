@@ -47,27 +47,14 @@
         return '<li><div><strong>' + escape(item.label) + '</strong><small>' + group(item.grade) + when +
           '</small></div><button type="button" class="coach-button small" data-private="restore" data-id="' + escape(item.id) + '" aria-label="Открыть ' + escape(item.label) + '">Открыть</button></li>';
       }).join('');
+      const start = host.grades.map(grade =>
+        '<button type="button" class="coach-button" data-private="begin" data-grade="' + grade + '">' +
+        'Новая встреча · ' + group(grade) + '</button>').join('');
       show('Встречи', '<section class="meeting-current"><div><small>Сейчас на экране</small><h3>' +
-        escape(current.demo ? 'Свободная игра' : current.label) + '</h3><p>' + group(current.grade) + '</p></div>' +
-        (current.demo ? '' : '<button type="button" class="coach-button small" data-private="rename">Переименовать</button>') +
-        '</section><div class="meeting-toolbar"><button type="button" class="coach-button primary" data-private="new">Новая встреча</button>' +
-        '<button type="button" class="coach-button" data-private="results">Итоги</button><button type="button" class="coach-button" data-private="guide">Как провести</button>' +
-        '<button type="button" class="coach-button" data-private="methods">Основа игр</button></div>' +
-        (host.canExportGame() ? '<div class="meeting-toolbar"><button type="button" class="coach-button" data-private="export-game">Скачать отчёт по открытой игре</button></div>' : '') +
-        '<h3>Сохранённые встречи</h3>'  + (rows ? '<ul class="meeting-list">' + rows + '</ul>' : '<p>Других сохранённых встреч пока нет.</p>'));
+        escape(current.demo ? 'Свободная игра' : current.label) + '</h3><p>' + group(current.grade) + '</p></div></section>' +
+        '<div class="meeting-toolbar">' + start + '</div>' +
+        '<h3>Сохранённые встречи</h3>' + (rows ? '<ul class="meeting-list">' + rows + '</ul>' : '<p>Других сохранённых встреч пока нет.</p>'));
       notice.textContent = message;
-    }
-    function form(mode) {
-      const current = host.current(), creating = mode === 'new';
-      const options = [1,3,5].map(grade => '<option value="' + grade + '"' +
-        (group(current.grade) === group(grade) ? ' selected' : '') + '>' + group(grade) + '</option>').join('');
-      show(creating ? 'Новая встреча' : 'Название встречи',
-        '<form data-meeting-form="' + mode + '"><label>Название без персональных данных<input name="label" data-autofocus maxlength="70" required autocomplete="off" placeholder="Например, утренняя группа" value="' +
-        escape(creating ? '' : current.label) + '"></label>' +
-        (creating ? '<label>Возрастная группа<select name="grade">' + options + '</select></label>' +
-          '<p>После создания игровая вкладка откроет выбор приключения для этой группы.</p>' : '') +
-        '<div class="meeting-toolbar"><button class="coach-button primary" type="submit">' +
-        (creating ? 'Создать встречу' : 'Сохранить') + '</button><button type="button" class="coach-button" data-private="list">Назад</button></div></form>');
     }
     dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
@@ -75,33 +62,19 @@
       const action = button.dataset.private;
       if (!action && !button.dataset.action) return;
       event.preventDefault();
-      if (action === 'close') dialog.close();
-      else if (action === 'list') list();
-      else if (action === 'new' || action === 'rename') form(action);
-      else if (action === 'restore') {
-        try { host.restore(button.dataset.id); list('Встреча открыта.'); }
-        catch (error) { notice.textContent = error.message; }
-      } else host.action(action || button.dataset.action, dialog);
-    });
-    dialog.addEventListener('submit', event => {
-      const form = event.target;
-      if (!form.dataset.meetingForm) return;
-      event.preventDefault();
-      const label = form.elements.label.value.trim().slice(0, 70);
-      if (!label) {
-        notice.textContent = 'Введите название встречи.';
-        form.elements.label.focus();
-        return;
-      }
       try {
-        if (form.dataset.meetingForm === 'new') host.create(label, Number(form.elements.grade.value));
-        else host.rename(label);
-        list(host.saved() ? 'Изменения сохранены.' : 'Встреча доступна только до закрытия вкладки. Сохраните отчёт.');
-      } catch (error) { notice.textContent = error.message; }
+        if (action === 'close') dialog.close();
+        else if (action === 'restore') {
+          host.restore(button.dataset.id);
+          dialog.close();
+        } else if (action === 'begin') {
+          host.begin(Number(button.dataset.grade));
+          dialog.close();
+        } else host.action(action || button.dataset.action, dialog);
+      } catch (error) {
+        notice.textContent = error.message;
+      }
     });
-    for (const eventName of ['input','change']) {
-      dialog.addEventListener(eventName, event => host.note(event.target, eventName));
-    }
     return {list, show};
   }
   const api = {attach, studioOutcomes};

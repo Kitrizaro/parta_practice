@@ -1,0 +1,536 @@
+/* Shared by the lobby, the three games and the facilitator window. The named
+   layer keeps color decisions separate from the historical per-game layout rules. */
+:root {
+  --ui-base:#e8eee9;
+  --ui-panel:rgba(248,249,243,.92);
+  --ui-card:rgba(255,255,249,.94);
+  --ui-inset:rgba(226,235,227,.94);
+  --ui-control:rgba(240,246,238,.95);
+  --ui-hover:#dbeae1;
+  --ui-selected:#cce6d8;
+  --ui-primary:#215844;
+  --ui-primary-hover:#174935;
+  --ui-ink:#17382f;
+  --ui-secondary:#39564d;
+  --ui-accent:#145f49;
+  --ui-on-primary:#fffef5;
+  --ui-edge:#8baba0;
+  --ui-soft-edge:rgba(60,94,79,.30);
+  --ui-warning:#734712;
+  --ui-warn-bg:#f5e6bf;
+  --ui-error:#86372e;
+  --ui-error-bg:#f8e4dc;
+  --ui-shadow:0 5px 20px rgba(27,49,42,.13);
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --ui-base:#101d26;
+  --ui-panel:rgba(17,32,41,.92);
+  --ui-card:rgba(31,48,57,.94);
+  --ui-inset:rgba(39,59,66,.93);
+  --ui-control:rgba(36,55,65,.95);
+  --ui-hover:#354f59;
+  --ui-selected:#20574d;
+  --ui-primary:#245b50;
+  --ui-primary-hover:#2b6c5c;
+  --ui-ink:#f5f7f2;
+  --ui-secondary:#cfddd9;
+  --ui-accent:#a6e9d2;
+  --ui-on-primary:#fcfffa;
+  --ui-edge:#6d918a;
+  --ui-soft-edge:rgba(158,198,188,.38);
+  --ui-warning:#f7d796;
+  --ui-warn-bg:#473b2b;
+  --ui-error:#ffcabd;
+  --ui-error-bg:#593e3b;
+  --ui-shadow:0 6px 24px rgba(5,15,22,.22);
+}
+:root:is([data-parta-world="34"],[data-parta-ui="studio"]){
+  --ui-primary:#4d466c; --ui-primary-hover:#413858; --ui-accent:#594576;
+  --ui-selected:#e6deed;
+}
+:root[data-theme="dark"]:is([data-parta-world="34"],[data-parta-ui="studio"]){
+  --ui-primary:#4c466b; --ui-primary-hover:#5d547e; --ui-accent:#e1d2ff;
+  --ui-selected:#484660;
+}
+:root:is([data-parta-world="56"],[data-parta-ui="server"]){
+  --ui-primary:#335679; --ui-primary-hover:#284965; --ui-accent:#315b87;
+  --ui-selected:#d1e4f2;
+}
+:root[data-theme="dark"]:is([data-parta-world="56"],[data-parta-ui="server"]){
+  --ui-primary:#355777; --ui-primary-hover:#3c6486; --ui-accent:#bddfff;
+  --ui-selected:#314e67;
+}
+
+/* One content edge for the brand, the age switcher, the hero and the cards. */
+#app .home[data-world] {
+  --home-gutter:clamp(16px,3.5vw,64px);
+  width:min(100%,1640px); margin-inline:auto; padding:0 var(--home-gutter);
+}
+#app .home[data-world] .home-main { width:100%; max-width:none; padding:0; }
+.home-masthead {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center; gap:clamp(12px,2vw,28px); padding-block:clamp(16px,2vw,29px);
+  background:transparent; border:0;
+}
+.lab-brand { display:flex; align-items:center; width:fit-content; gap:clamp(12px,1.4vw,22px); text-decoration:none; color:var(--ui-ink); }
+.lab-brand .logo { display:block; width:clamp(76px,6.6vw,98px); height:32px; object-fit:contain; }
+.lab-brand span { border-inline-start:1px solid var(--ui-edge); padding-inline-start:clamp(12px,1.4vw,22px); font-weight:660; font-size:clamp(15px,1.35vw,21px); line-height:1.15; letter-spacing:-.035em; }
+.home-masthead .world-tabs { justify-self:end; display:flex; padding:4px; gap:3px; border-radius:14px; }
+.home-masthead .world-tabs button { cursor:pointer; min-height:38px; padding:6px clamp(10px,1.2vw,18px); white-space:nowrap; font:650 clamp(12px,.95vw,15px)/1.2 Montserrat,system-ui,sans-serif; border-radius:10px; }
+.home-tools { display:flex; align-items:center; justify-self:end; gap:8px; }
+#app .home .section-heading { margin-block:clamp(20px,2.1vw,35px) 16px; min-height:0; }
+@media (max-width:760px) {
+  .home-masthead { grid-template-columns:1fr auto; gap:12px; padding-block:16px; }
+  .home-masthead .lab-brand { grid-column:1; grid-row:1; }
+  .home-masthead .home-tools { grid-column:2; grid-row:1; }
+  .home-masthead .world-tabs { grid-column:1/-1; grid-row:2; width:100%; justify-self:stretch; }
+  .home-masthead .world-tabs button { flex:1; min-width:0; min-height:40px; }
+}
+@media (max-width:400px) { .lab-brand { gap:10px; } .lab-brand span { padding-inline-start:10px; max-width:15ch; } }
+
+/* Map controls float individually. A shared grid owns the title and both
+   action groups, including the second title row on small screens. */
+.island-toolbar {
+  position:absolute; z-index:6; inset: max(12px,env(safe-area-inset-top)) clamp(10px,2vw,32px) auto;
+  display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center; gap:8px; pointer-events:none; background:transparent;
+}
+.island-toolbar > * { min-width:0; }
+.island-toolbar .island-back,.island-toolbar .island-tools > button,.island-toolbar .island-title {
+  box-sizing:border-box; margin:0; border:1px solid var(--ui-soft-edge); border-radius:13px;
+  background:var(--ui-panel); color:var(--ui-ink); box-shadow:var(--ui-shadow);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+.island-toolbar .island-back,.island-toolbar .island-tools > button { pointer-events:auto; }
+.island-back { display:inline-flex; align-items:center; justify-self:start; gap:6px; min-height:44px; padding:7px 13px; font-weight:680; cursor:pointer; }
+.island-toolbar .island-tools { justify-self:end; display:flex; align-items:center; gap:8px; }
+.island-toolbar .island-tools > button {
+  display:grid; place-items:center; width:44px; height:44px; padding:0;
+  border-radius:12px; cursor:pointer;
+}
+.island-toolbar .island-title { padding:9px clamp(12px,1.5vw,24px); font:720 clamp(17px,1.55vw,27px)/1.2 Montserrat,system-ui,sans-serif; text-align:center; letter-spacing:-.035em; text-shadow:none; }
+@media (max-width:620px) {
+  .island-toolbar { grid-template-columns:1fr auto; row-gap:5px; }
+  .island-back { grid-column:1; grid-row:1; }
+  .island-toolbar .island-title { grid-row:2; grid-column:1/-1; justify-self:center; max-width:100%; padding:5px 12px; }
+  .island-tools { grid-row:1; grid-column:2; }
+}
+@media (max-height:480px) and (min-width:621px) { .island-toolbar { top:6px; } }
+
+/* Layered important declarations supersede the old, unlayered !important
+   paint rules. Layout, animation, illustrations and puzzle clues keep their own styles. */
+@layer parta-paint {
+  :root[data-theme] :is(.private-entry,.coach-card,.meeting-dialog,.p31-sidebar,.p31-field,.j43-brief,.map-dock,.story-card,.rik-board55,.rik-board53,.rik-board52,.cabin-room56,.speech42,.rik-intro-rule51,.rik-intro-dialogue51,.help-card,.feedback,.studio-map-dock,.finish-card,.story-bubble,.story-caption,.lesson-card48,.scene-content,.result-card,.intro51-panel,.restart-dialog,.focus-board78) {
+    background:var(--ui-panel)!important; border-color:var(--ui-soft-edge)!important;
+    color:var(--ui-ink)!important; box-shadow:var(--ui-shadow)!important;
+    -webkit-backdrop-filter:blur(12px)!important; backdrop-filter:blur(12px)!important;
+  }
+  :root[data-theme] :is(.world-tabs,.j38-plan,.p31-cabin-grid,.memory37-locations,.adventure-travel,.parta-time,.game-top,.cabin-room-head56,.server-clock47) {
+    background:var(--ui-panel)!important; border-color:var(--ui-soft-edge)!important; color:var(--ui-ink)!important;
+  }
+  :root[data-theme] :is(.p31-card,.memory37-place,.memory37-choice,.p31-cabin-cell,.j38-card,.j38-editable,.j43-instruction,.p31-instruction,.p31-sort-item,.p31-command,.p31-bin,.p31-preview-plan,.p31-sort-rule,.p31-target,.p31-analogy-pair,.p32-program,.j38-context,.sig38-rule,.sig38-case,.sig38-reading,.rik-claim52,.rik-claim53,.rik-answers51,.mini-card54,.chapter-card,.task-picker48,.audit-panel51,.plan-rules52,.rule-strip,.rule-cards,.legend-note48,.brief-copy,.strategy-facts,.strategy-choice,.clue-card48,.plan-step) {
+    background:var(--ui-card)!important; border-color:var(--ui-soft-edge)!important; color:var(--ui-ink)!important;
+    box-shadow:0 1px 0 var(--ui-soft-edge)!important;
+  }
+  :root[data-theme] :is(.p31-stage-note,.p31-cabin-label,.memory37-place>b,.memory37-number,.p31-num,.j38-position,.j38-plan>header,.p31-mini-tag,.p31-command-num,.pin-name,.map-pan-tip,.sig38-case-number,.p36-picture-tag,.take-track>span,.badge,.row-badge,.map-total,.plan-rule52-number,.mini-number54,.studio-place,.p56-character51-label) {
+    background:var(--ui-inset)!important; color:var(--ui-ink)!important; border-color:var(--ui-soft-edge)!important; text-shadow:none!important;
+  }
+  :root[data-theme] :is(.home-masthead .theme-button,.game-top button,.game-controls button,.board-zoom62,.p31-arrow,.p31-target-btn,.j38-arrows button,.j38-grip,.stage-rail>span,.stage-rail>button,.stage-return62,.sig38-answer,.chapter-launch,.mini-launch54,.cabin-expand56,.cabin-room-actions57 button,.rik-answers51 button,.map-dock button,.coach-button,.meeting-dialog input,.meeting-dialog select,.meeting-dialog textarea,.server-bar button,.studio-map-dock button,.dialog button,.restart-dialog button,.program-tools button,.plan-step button) {
+    background:var(--ui-control)!important; color:var(--ui-ink)!important; border-color:var(--ui-edge)!important;
+  }
+  :root[data-theme] .home .world-tabs button { color:var(--ui-secondary)!important; background:transparent!important; }
+  :root[data-theme] .island-tools > button[data-action="fullscreen"][aria-pressed=true] {
+    background:var(--ui-selected)!important;
+    border-color:var(--ui-edge)!important;
+  }
+  :root[data-theme] :is(.world-tabs .current,.stage-rail>.current,.stage-rail>.past,.stage-resume61,.p31-card.is-selected,.memory37-choice.is-selected,.memory37-choice.selected,.p31-card[aria-pressed=true],.rik-answers51 button[aria-pressed=true],.stage-past61,.coach-button[aria-pressed=true],.pin-here:not(:empty)) {
+    background:var(--ui-selected)!important; border-color:var(--ui-accent)!important; color:var(--ui-ink)!important;
+    box-shadow:inset 0 0 0 1px var(--ui-accent)!important;
+  }
+  :root[data-theme] :is(.primary,.route-start,.p32-launch,.route-run78,.movie-button,.mini-launch54,.chapter-launch) {
+    background:var(--ui-primary)!important; color:var(--ui-on-primary)!important; border-color:var(--ui-edge)!important; text-shadow:none!important;
+  }
+  :root[data-theme] :is(.primary,.route-start,.p32-launch,.route-run78,.movie-button,.mini-launch54,.chapter-launch):hover:not(:disabled) {
+    background:var(--ui-primary-hover)!important; color:var(--ui-on-primary)!important;
+  }
+  :root[data-theme] :is(.world-tabs button:not(.current),.icon-button,.island-back,.j38-arrows button,.coach-button:not(.primary)):hover:not(:disabled) {
+    background:var(--ui-hover)!important; color:var(--ui-ink)!important;
+  }
+  :root[data-theme] :is(.game-controls,.p31-field,.j38-plan,.coach-card,.island-toolbar,.meeting-dialog,.cabin-room56,.server-bar,.studio-map-dock) button:disabled {
+    background:var(--ui-inset)!important; color:var(--ui-secondary)!important; border-color:var(--ui-soft-edge)!important;
+    opacity:.76!important; box-shadow:none!important; cursor:default!important;
+  }
+  :root[data-theme] :is(.j38-heading,.j38-plan,.j43-brief,.p31-field,.p31-sidebar,.cabin-room56,.adventure-travel,.game-top,.map-dock,.help-card,.rik-claim53,.rik-board53,.rik-board55,.speech42,.rik-intro-rule51,.rik-intro-dialogue51,.feedback,.parta-status,.story-caption,.story-bubble,.finish-card,.intro51-panel,.scene-content,.result-card)
+    :where(h1,h2,h3,h4,b,strong,p,blockquote,legend,.p31-card-name,.task-top51,.j38-card>strong) {
+    color:var(--ui-ink)!important; text-shadow:none!important;
+  }
+  :root[data-theme] :is(.p31-board-caption span,.p31-stage-meta span,.p31-sidebar-hint,.p31-sidebar-hint span,.j38-heading>b,.j38-heading>div>span,.j38-tools p,.p31-instruction strong,.adventure-travel>div>span,.adventure-travel li,.adventure-travel li span,.map-dock-copy>p,.cabin48-note,.cabin-room-title58 span,.story-bubble small,.parta-time>span,.lab-brand span) {
+    color:var(--ui-secondary)!important; opacity:1!important; text-shadow:none!important;
+  }
+  :root[data-theme] :is(.adventure-travel [aria-current=step] span,.p31-sidebar-hint .ui-icon,.p31-stage-meta span:first-child,.j43-condition>b,.j43-instruction>b,.speech42>b,.map-dock-copy>span,.cabin-room-title58 span,.p31-stage-note) {
+    color:var(--ui-accent)!important; opacity:1!important;
+  }
+  :root[data-theme] .adventure-travel li { opacity:1!important; }
+  :root[data-theme] :is(.game-top,.world-tabs,.adventure-travel,.parta-time,.p31-stage-note) { -webkit-backdrop-filter:blur(8px)!important; backdrop-filter:blur(8px)!important; }
+  :root[data-theme] :is(.p31-board-caption b,.j38-corrected h3,.stage-rail b,.p31-card-name,.j38-position,.memory37-place>b) { color:var(--ui-ink)!important; }
+  :root[data-theme] .p31-sidebar-hint { font-size:clamp(13px,1vw,17px)!important; }
+  :root[data-theme] .p31-board-caption span { font-size:clamp(14px,1.05vw,18px)!important; }
+  :root[data-theme] .adventure-travel>div>span { font-size:clamp(11px,.8vw,14px)!important; }
+  :root[data-theme] :is(.memory37-question,.p31-cabin-empty) {
+    display:grid!important; place-items:center!important; position:absolute!important; inset:0!important;
+    margin:0!important; padding:0!important; color:var(--ui-accent)!important; background:transparent!important;
+    font:780 clamp(34px,8vmin,94px)/1 Montserrat,system-ui,sans-serif!important; text-shadow:none!important;
+  }
+  :root[data-theme] .p31-cabin-cell:has(>.p31-cabin-empty) { position:relative!important; }
+  :root[data-theme] .p31-cabin-cell>.p31-cabin-empty { inset:24% 0 19%!important; }
+  :root[data-theme] :is(button,a,select,summary,input,textarea):focus-visible { outline:3px solid var(--ui-accent)!important; outline-offset:3px!important; }
+
+  /* Only recolor control surfaces and labels. Riddle pictures, map terrain,
+     colored flags, and route instructions retain their semantic colors. */
+  :root[data-theme="dark"] :is(.brief,.board,.workbench,.task-title,.task-actions,.game-footer,.server-bar,.top,.meeting-current,.coach-brand,.coach-actions,.dialog,.story-guide,.route-brief,.route-list,.p33-plan-reference,.story-dialogue39,.signal-tabs39,.visual-rules,.visual-clues,.visual-board,.visual-preview,.audit-changes51,.radio-field,.audit-answers,.status-panel,.lesson-card48,.cabin-room-content56,.p31-analogy,.p31-sort-rule,.p31-nav-side,.p32-route-controls) {
+    background:var(--ui-panel)!important; color:var(--ui-ink)!important; border-color:var(--ui-soft-edge)!important;
+  }
+  :root[data-theme="dark"] :is(.take-track,.card,.slot,.prop-chip,.strategy-choice,.task-badge,.command,.inventory,.request,.rules,.plan-step,.audit,.clue-sample48,.visual-choice,.result-card details,.budget,.lesson-card48 button,.task-picker48 button,.offer-art,.state-chip,.filled,.route-dir78,.audit-cell51,.kit,.memory-slots51,.read-tabs button,.plan-rule52,.program,.coach-hint,.coach-hint-copy,.coach-options button,.p31-command,.tower-step-alert,.sig38-decisions button,.p31-mini-tag,.answer-chip) {
+    background-color:var(--ui-card)!important; border-color:var(--ui-soft-edge)!important; color:var(--ui-ink)!important;
+  }
+  :root[data-theme="dark"] :is(.card.selected,.slot.selected,.is-selected78,.visual-choice[aria-pressed=true],.visual-choice.selected,.request.selected,.program .has-command,.task-badge[aria-current],.command.selected,.prop-chip.selected,.stage-rail .stage-resume61) {
+    background-color:var(--ui-selected)!important; color:var(--ui-ink)!important; border-color:var(--ui-accent)!important;
+    outline:2px solid var(--ui-accent)!important; outline-offset:-2px!important;
+  }
+  :root[data-theme="dark"] :is(.brief,.board,.workbench,.task-title,.task-actions,.game-footer,.server-bar,.story-guide,.lesson-card48,.studio-map-dock,.coach-card,.dialog,.meeting-dialog) :where(h1,h2,h3,h4,p,legend,summary,label,strong) { color:var(--ui-ink)!important; }
+  :root[data-theme="dark"] :is(.brief,.board,.workbench,.task-actions,.game-footer,.coach-card,.meeting-dialog) :where(small,.meta,.kicker) { color:var(--ui-secondary)!important; }
+  :root[data-theme="dark"] :is(.chapter-copy,.mini-copy54) :where(h3,.mini-skill54,small,p,footer>span) { color:var(--ui-ink)!important; }
+  :root[data-theme="dark"] :is(.chapter-copy,.mini-copy54) :where(small,p,footer>span) { color:var(--ui-secondary)!important; }
+  :root[data-theme="dark"] .home .section-heading { background:transparent!important; }
+  :root[data-theme="dark"] :is(.home .eyebrow,.home .adventure-home-caption,.home .setup-fields,.home .section-heading p,.home .adventure-home-copy p) { color:var(--ui-secondary)!important; }
+  :root[data-theme="dark"] :is(.board-zoom62,.cabin-expand56,.game-tools button,.server-bar button,.p31-footer button:not(.primary)) { color:var(--ui-ink)!important; }
+  :root[data-theme="dark"] :is(.parta-status,.is-thought,.think) { background:var(--ui-warn-bg)!important; color:var(--ui-warning)!important; border-color:var(--ui-warning)!important; }
+  :root[data-theme="dark"] :is(.is-error55,.parta-status-retry,.coach-answer-result.try) { background:var(--ui-error-bg)!important; color:var(--ui-error)!important; }
+  :root[data-theme="dark"] :is(.private-entry,.home-masthead,.game-top,.server-brand,.coach-brand-name) img.logo,
+  :root[data-theme="dark"] .private-entry>img { filter:brightness(0) invert(1)!important; }
+  :root[data-theme="light"] :is(.home-masthead,.game-top) img.logo { filter:brightness(0) saturate(1)!important; }
+}
+
+@layer parta-paint {
+  :root[data-theme] button.fullscreen-button:is([data-action="fullscreen"],[data-do="fullscreen"]) {
+    display:grid!important;
+    place-items:center;
+    flex:none;
+    width:44px!important;
+    height:44px!important;
+    min-width:44px!important;
+    min-height:44px!important;
+    padding:0!important;
+    border:1px solid var(--ui-edge)!important;
+    border-radius:12px!important;
+    background:var(--ui-control)!important;
+    color:var(--ui-ink)!important;
+  }
+  :root[data-theme] button.fullscreen-button[aria-pressed=true] {
+    background:var(--ui-selected)!important;
+    color:var(--ui-accent)!important;
+  }
+  :root[data-theme] button.fullscreen-button:hover:not(:disabled) {
+    background:var(--ui-hover)!important;
+  }
+  .fullscreen-button > .ui-icon {
+    width:20px!important;
+    height:20px!important;
+    flex:none!important;
+  }
+}
+
+@media (prefers-reduced-transparency:reduce) {
+  :root { --ui-panel:#f8f9f3; --ui-card:#fffff9; --ui-inset:#e2ebe3; --ui-control:#f0f6ee; }
+  :root[data-theme="dark"] { --ui-panel:#112029; --ui-card:#1f3039; --ui-inset:#273b42; --ui-control:#243741; }
+}
+
+@layer parta-paint {
+  :root[data-theme] .home-masthead .world-tabs button[aria-pressed=true] {
+    color:var(--ui-ink)!important; background:var(--ui-selected)!important;
+    box-shadow:inset 0 0 0 1px var(--ui-edge)!important;
+  }
+  :root[data-theme] .home[data-world="12"] {
+    --island-tab:#cbdfed;
+    --island-tab-edge:#7499b8;
+    --island-cta:#27557c;
+    --island-cta-hover:#1c4569;
+  }
+  :root[data-theme="dark"] .home[data-world="12"] {
+    --island-tab:#29485f;
+    --island-tab-edge:#6c90ac;
+    --island-cta:#254d73;
+    --island-cta-hover:#31618b;
+  }
+  :root[data-theme] .home[data-world="12"] .home-masthead .world-tabs button[aria-pressed=true] {
+    background:var(--island-tab)!important;
+    box-shadow:inset 0 0 0 1px var(--island-tab-edge)!important;
+  }
+  :root[data-theme] .home[data-world="12"] .adventure-home-copy button.primary:not(:disabled) {
+    background:var(--island-cta)!important;
+    border-color:var(--island-tab-edge)!important;
+  }
+  :root[data-theme] .home[data-world="12"] .adventure-home-copy button.primary:hover:not(:disabled) {
+    background:var(--island-cta-hover)!important;
+  }
+  :root[data-theme] .stage-rail>span>button {
+    color:inherit!important; background:transparent!important; border:0!important;
+  }
+  :root[data-theme] .home[data-world] {
+    --site-veil:color-mix(in srgb,var(--ui-base) 84%,transparent)!important;
+    --site-muted:var(--ui-secondary)!important;
+  }
+  :root[data-theme=dark]:is([data-parta-ui=studio],[data-parta-ui=server]) {
+    --paper:var(--ui-base)!important; --ink:var(--ui-ink)!important;
+    --muted:var(--ui-secondary)!important; --surface:var(--ui-card)!important;
+    --panel:var(--ui-panel)!important; --card:var(--ui-card)!important; --line:var(--ui-soft-edge)!important;
+    --chrome:var(--ui-panel)!important; --chrome-ink:var(--ui-ink)!important;
+    --soft:var(--ui-inset)!important; --primary:var(--ui-primary)!important; --primary-ink:var(--ui-on-primary)!important;
+  }
+  :root[data-theme=dark][data-parta-ui=studio] {
+    --studio-pane:var(--ui-panel)!important; --studio-lift:var(--ui-card)!important;
+    --studio-tile:var(--ui-card)!important; --studio-soft:var(--ui-inset)!important;
+    --studio-hover:var(--ui-hover)!important; --studio-border:var(--ui-soft-edge)!important;
+    --studio-top:var(--ui-panel)!important;
+  }
+  :root[data-theme] .story52 .story-next42 > button {
+    color:var(--ui-on-primary)!important; background:var(--ui-primary)!important;
+    box-shadow:var(--ui-shadow)!important; border-color:var(--ui-edge)!important;
+  }
+}
+@layer parta-paint {
+  :root[data-theme] img.p32-art.pearl-cutout {
+    filter:none!important; background:transparent!important; box-shadow:none!important;
+  }
+  :root[data-theme] :is(.game-controls,.map-dock,.adventure-home-copy,.story-next42,.meeting-dialog,.studio-map-dock) button.primary:not(:disabled) {
+    color:var(--ui-on-primary)!important; background:var(--ui-primary)!important;
+    border-color:var(--ui-edge)!important;
+  }
+  :root[data-theme] :is(.game-controls,.map-dock,.adventure-home-copy,.story-next42,.meeting-dialog,.studio-map-dock) button.primary:hover:not(:disabled) {
+    background:var(--ui-primary-hover)!important;
+  }
+}
+
+@layer parta-paint {
+  :root[data-theme="light"] :is(.pirate31,.story42) {
+    --pirate-header:rgb(160 196 176 / .96);
+  }
+  :root[data-theme="light"] .pirate31 {
+    --pirate-route:rgba(223,236,225,.92);
+    --pirate-panel:rgba(248,249,240,.82);
+    --pirate-tile:rgba(255,254,246,.58);
+  }
+  :root[data-theme="light"] :is(.pirate31,.story42) > .game-top {
+    background:var(--pirate-header)!important;
+  }
+  :root[data-theme="light"] :is(.pirate31 .task-top51 strong,.story42 > .game-top .game-brand > span) {
+    color:var(--ui-ink)!important;
+  }
+  :root[data-theme="light"] .pirate31 > .game-top .task-top51 small {
+    color:#28463c!important;
+    font-size:clamp(14px,1vw,17px)!important;
+    font-weight:650!important;
+  }
+  :root[data-theme="light"] .pirate31 > .adventure-travel {
+    background:var(--pirate-route)!important;
+  }
+  :root[data-theme="light"] .immersive-map .map-dock {
+    background:rgb(184 205 190 / .94)!important;
+  }
+  :root[data-theme="light"][data-parta-ui="studio"] .studio-map-dock {
+    background:rgb(202 193 211 / .94)!important;
+  }
+  :root[data-theme="light"] :is(.map-dock .map-dock-copy > p,.studio-map-dock .dock-copy p) {
+    color:#2e463e!important;
+  }
+  :root[data-theme="light"] .studio-map-dock .dock-copy .kicker {
+    color:#4c3e56!important;
+  }
+  :root[data-theme="light"] .pirate31 :is(.p31-sidebar,.p31-field,.rik-board55) {
+    background:var(--pirate-panel)!important;
+    backdrop-filter:blur(8px)!important;
+  }
+  /* The grid shares the field's background so the glass doesn't stack. */
+  :root[data-theme="light"] .pirate31 .p31-field :is(.memory37-locations,.p31-cabin-grid) {
+    background:transparent!important;
+  }
+  :root[data-theme="light"] .pirate31 :is(
+    .p31-instruction,.p31-cabin-cell,.memory37-place,
+    .p31-card:not(.is-selected,[aria-pressed="true"]),.memory37-choice:not(.is-selected,.selected)
+  ) {
+    background:var(--pirate-tile)!important;
+  }
+  @media (prefers-reduced-transparency:reduce) {
+    :root[data-theme="light"] :is(.pirate31,.story42) {
+      --pirate-header:#a0c4b0;
+    }
+    :root[data-theme="light"] .pirate31 {
+      --pirate-route:#dfece1;
+      --pirate-panel:#f8f9f0;
+      --pirate-tile:#fffef6;
+    }
+    :root[data-theme="light"] .immersive-map .map-dock {
+      background:#b8cdbe!important;
+    }
+    :root[data-theme="light"][data-parta-ui="studio"] .studio-map-dock {
+      background:#cac1d3!important;
+    }
+  }
+}
+
+@layer parta-paint {
+  :root:is([data-parta-world="34"],[data-parta-ui="studio"]) {
+    --theme-moon-x:-26px;
+    --theme-sun-x:-28px;
+  }
+  :root:is([data-parta-world="56"],[data-parta-ui="server"]) {
+    --theme-moon-x:-51.25px;
+    --theme-sun-x:-53px;
+  }
+  :root[data-theme] :is(button.theme-button,.top button[data-action="theme"]) {
+    --theme-toggle-bg:#e2ebf2;
+    --theme-toggle-hover:#cfdfec;
+    --theme-toggle-edge:#7a96ac;
+    --theme-toggle-ink:#4b647b;
+    --theme-icon-x:var(--theme-moon-x,-1px);
+    --theme-icon-y:-43.5px;
+    display:grid!important;
+    place-items:center;
+    align-self:center;
+    width:44px!important;
+    min-width:44px!important;
+    height:44px!important;
+    min-height:44px!important;
+    padding:0!important;
+    border:1px solid var(--theme-toggle-edge)!important;
+    border-radius:12px!important;
+    background:var(--theme-toggle-bg)!important;
+    color:var(--theme-toggle-ink)!important;
+    box-shadow:inset 0 1px 1px #ffffff45,0 2px 7px #14282024!important;
+    cursor:pointer;
+  }
+  :root[data-theme="dark"] :is(button.theme-button,.top button[data-action="theme"]) {
+    --theme-toggle-bg:#1c3247;
+    --theme-toggle-hover:#2a4561;
+    --theme-toggle-edge:#6685a0;
+    --theme-toggle-ink:#c9baa1;
+    --theme-icon-x:var(--theme-sun-x,-3px);
+    --theme-icon-y:-13px;
+  }
+  :root[data-theme] :is(button.theme-button,.top button[data-action="theme"]):hover:not(:disabled) {
+    background:var(--theme-toggle-hover)!important;
+    color:var(--theme-toggle-ink)!important;
+  }
+  @supports (mask-image:url("")) {
+    :root[data-theme] :is(button.theme-button,.top button[data-action="theme"]) > :is(svg,img) {
+      display:none!important;
+    }
+    :root[data-theme] :is(button.theme-button,.top button[data-action="theme"])::before {
+      content:"";
+      width:24px;
+      height:24px;
+      background:currentColor;
+      mask:url("theme-icons.webp") var(--theme-icon-x) var(--theme-icon-y) / 80px 80px no-repeat alpha;
+    }
+  }
+}
+
+@layer parta-paint {
+  :root[data-theme] .pirate31.is-adventure :is(.p31-field,.p31-sidebar) {
+    border:1px solid var(--ui-soft-edge)!important;
+    outline:none!important;
+  }
+  :root[data-theme] .journal56 .j43-instruction {
+    padding:clamp(6px,1vh,12px) clamp(10px,1.15vw,18px)!important;
+    border:0!important;
+    border-radius:15px!important;
+    background:color-mix(in srgb,var(--ui-accent) 9%,transparent)!important;
+    box-shadow:none!important;
+  }
+  :root[data-theme] .journal56 .j43-instruction p {
+    text-wrap:balance;
+  }
+  :root[data-theme] .journal56 .j38-plan > header {
+    background:transparent!important;
+    border:0!important;
+  }
+  :root[data-theme] .rik-board55 .rik-decision53 {
+    border-top-color:var(--ui-soft-edge)!important;
+  }
+  :root[data-theme="dark"] .pirate31 .p31-analogy-pair {
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  :root[data-theme="dark"] .pirate31 .p31-analogy-pair > span {
+    background:var(--ui-card)!important;
+    box-shadow:inset 0 0 0 1px var(--ui-soft-edge)!important;
+  }
+  :root[data-theme="dark"] .pirate31 .p31-analogy :is(.p31-question,.p31-analogy-pair i) {
+    color:var(--ui-accent)!important;
+  }
+  :root[data-theme="dark"] .pirate31 .p31-analogy-divider {
+    color:var(--ui-secondary)!important;
+  }
+  :root[data-theme="dark"][data-parta-ui="studio"] .route-work .program {
+    --puzzle-muted:var(--ui-secondary);
+    --puzzle-line:var(--ui-soft-edge);
+    --puzzle-soft:var(--ui-control);
+    --ui-primary:#244743;
+    --ui-primary-hover:#2d5752;
+    background:#17262d!important;
+    box-shadow:var(--ui-shadow)!important;
+  }
+  :root[data-theme="dark"][data-parta-ui="studio"] .route-work .program .commands {
+    background:var(--ui-base);
+    border-color:var(--ui-soft-edge);
+  }
+  :root[data-theme="dark"] .story42 .story-next42 > button.primary {
+    background:#132e32!important;
+    border-color:#668689!important;
+  }
+  :root[data-theme="dark"] .story42 .story-next42 > button.primary:hover:not(:disabled) {
+    background:#1d3d42!important;
+  }
+  /* Paint the panel and the curved tail as one surface. */
+  @supports (clip-path:shape(from 0 0, line to 1px 1px, close)) {
+    :root[data-theme] .story42 .speech42 {
+      background:transparent!important;
+      border-color:transparent!important;
+      box-shadow:none!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .story42 .speech42::before {
+      --bubble-radius:18px;
+      --bubble-bottom:calc(100% - 14px);
+      --bubble-tail:clamp(42px,var(--tail42,50%),calc(100% - 36px));
+      content:"";
+      position:absolute;
+      inset:-2px -2px -16px;
+      z-index:-1;
+      background:var(--ui-panel);
+      -webkit-backdrop-filter:blur(12px);
+      backdrop-filter:blur(12px);
+      clip-path:shape(
+        from var(--bubble-radius) 0,
+        hline to calc(100% - var(--bubble-radius)),
+        curve to 100% var(--bubble-radius) with 100% 0,
+        vline to calc(var(--bubble-bottom) - var(--bubble-radius)),
+        curve to calc(100% - var(--bubble-radius)) var(--bubble-bottom) with 100% var(--bubble-bottom),
+        hline to calc(var(--bubble-tail) + 16px),
+        curve to calc(var(--bubble-tail) - 5px) calc(100% - 1px)
+          with calc(var(--bubble-tail) + 8px) var(--bubble-bottom) / calc(var(--bubble-tail) + 4px) 100%,
+        curve to calc(var(--bubble-tail) - 8px) calc(100% - 4px)
+          with calc(var(--bubble-tail) - 8px) 100%,
+        curve to calc(var(--bubble-tail) - 23px) var(--bubble-bottom)
+          with calc(var(--bubble-tail) - 7px) calc(100% - 12px) / calc(var(--bubble-tail) - 14px) var(--bubble-bottom),
+        hline to var(--bubble-radius),
+        curve to 0 calc(var(--bubble-bottom) - var(--bubble-radius)) with 0 var(--bubble-bottom),
+        vline to var(--bubble-radius),
+        curve to var(--bubble-radius) 0 with 0 0,
+        close
+      );
+    }
+  }
+}

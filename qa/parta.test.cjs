@@ -110,7 +110,7 @@ function boot(localStorage = storageFixture(), sessionStorage = storageFixture()
         };
         window.PARTA_CABIN48=`)
         .replace('  window.PartaFacilitator = {open,', `  window.coachFixture = {
-          content(info) { commands = []; return {markup:content(info), commands}; }, meetingOverview
+          content(info) { commands = []; return {markup:content(info), key:keyMarkup(info), commands}; }, meetingOverview, familyResultMarkup
         };
         window.PartaFacilitator = {open,`);
       const end = instrumented.lastIndexOf('})();');
@@ -408,19 +408,20 @@ test('На всех этапах каюты варианты ответа отд
 test('Пульт показывает реплику, отметку ответа, четыре подсказки и ключ открытыми', () => {
   const {api} = boot();
   const calls = [];
-  const {markup, commands} = api.coachFixture.content({
+  const {markup, key, commands} = api.coachFixture.content({
     voice:[{text:'Тиль зовёт нас в каюту. Пойдём?'}],
     skillId:'memory',
     solution:'Карточки 1 и 3',
     explanation:'Сверьте пустые места.',
     manual:correct => calls.push(['answer', correct]),
-    hints:{prompt:'С чего начнём?', first:'Посмотри на полку.', used:[2], mark:level => calls.push(['hint',level])},
+    hints:{prompt:'С чего начнём?', first:'Посмотри на полку.', example:'Сверим полку вместе.', used:[2], mark:level => calls.push(['hint',level])},
   });
   assert.doesNotMatch(markup, /<details|<summary|<input|<textarea|data-choice|Скачать/);
-  assert.match(markup, /Тиль зовёт нас в каюту[\s\S]*Ответ ребёнка[\s\S]*Подсказки[\s\S]*Ключ для методиста/);
-  for (const label of ['П1','П2','П3','П4','Учтена','С чего начнём?','Посмотри на полку.','Карточки 1 и 3']) {
+  assert.match(markup, /Тиль зовёт нас в каюту[\s\S]*Ответ ребёнка[\s\S]*Подсказки/);
+  for (const label of ['P1','P2','P3','P4','Учтена','С чего начнём?','Посмотри на полку.']) {
     assert.ok(markup.includes(label), label);
   }
+  assert.match(key, /Правильный ответ[\s\S]*Карточки 1 и 3/);
   commands[0]();
   commands[1]();
   commands[2]();
@@ -446,12 +447,16 @@ test('Первая самостоятельная попытка, помощь �
     trial('unmarked',[]),
   ]}, 2);
   const summary = coachScript.summarize('Маршрут', [...island,...studio], 'route');
-  assert.deepEqual(summary.total,{answered:3, correct:1, wrong:2, withErrors:2, helped:3, skipped:1, unmarked:1, recovered:1});
+  assert.deepEqual(summary.total,{attemptRight:5, attemptWrong:2, solved:5, answered:3, correct:1, wrong:2, withErrors:2, helped:3, skipped:1, unmarked:1, recovered:1});
   assert.equal(summary.priority,'memory');
   assert.equal(summary.rows[1].skill,'strategy');
   const {api} = boot();
   const {markup} = api.coachFixture.content({summary});
   assert.match(markup,/33%/);
+  const family = api.coachFixture.familyResultMarkup(summary);
+  assert.match(family, /71%[\s\S]*5 из 7[\s\S]*29%[\s\S]*с ошибкой/);
+  assert.match(family, /Зрительная память[\s\S]*С подсказкой/);
+  assert.doesNotMatch(family, /Правильный ответ|Подсказки P|Уточнить в первую очередь/);
   assert.match(markup,/Уточнить в первую очередь[\s\S]*Запоминание с опорой на образ[\s\S]*РЕБЁНКУ[\s\S]*РОДИТЕЛЮ/);
   assert.doesNotMatch(markup, /Скачать|<details/);
   const zero = api.coachFixture.content({summary:coachScript.summarize('Пусто',[])}).markup;

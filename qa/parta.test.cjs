@@ -110,7 +110,7 @@ function boot(localStorage = storageFixture(), sessionStorage = storageFixture()
         };
         window.PARTA_CABIN48=`)
         .replace('  window.PartaFacilitator = {open,', `  window.coachFixture = {
-          content(info) { commands = []; return {markup:content(info), key:keyMarkup(info), commands}; }, meetingOverview, familyResultMarkup
+          content(info) { commands = []; return {markup:content(info), key:keyMarkup(info), commands}; }, meetingOverview, conversationMarkup, notesForRoute, notesMarkup
         };
         window.PartaFacilitator = {open,`);
       const end = instrumented.lastIndexOf('})();');
@@ -144,7 +144,8 @@ test('Экран клиента и пульт изолированы при со
   assert.equal(dialog.open, true);
   const teacherMarkup = () => teacher.querySelector('.meeting-content').innerHTML;
   const click = (name, data = {}) => dialog.emit('click', {dataset:{private:name, ...data}, closest() {return this;}});
-  assert.match(teacherMarkup(), /Новая встреча · 3–4 классы/);
+  assert.deepEqual(Array.from(teacherMarkup().matchAll(/data-private="begin" data-grade="(\d+)"/g), match => match[1]), ['1','3']);
+  for (const group of ['1–2 классы','3–4 классы']) assert.ok(teacherMarkup().includes('Новая встреча · ' + group));
   assert.doesNotMatch(teacherMarkup(), /5–6 классы|<input|<select|<textarea|<details|Скачать/);
   click('close');
   assert.equal(dialog.open, false);
@@ -248,7 +249,8 @@ test('Итоги киностудии различают решение, под�
   const view = {app:{}, state:{blocks}, totalTrials:18, stageIndices:[0,1,2,3,4,5], finishedCount:() => 18,
     ASSETS:{premiereScene:'scene.webp'}, header:() => '', btn:() => '', soloStage:null};
   vm.runInNewContext(finish + '\nrenderFinish();', view);
-  assert.match(view.app.innerHTML, /Решено заданий — 0 из 18/);
+  assert.match(view.app.innerHTML, /Фильм готов/);
+  assert.doesNotMatch(view.app.innerHTML, /Решено заданий|Подсказки|Процент/);
   records.forEach(record => {record.status = 'new';});
   game.studioResults();
   assert.match(output.markup, /<progress value="0" max="18"/);
@@ -414,18 +416,45 @@ test('Пульт показывает реплику, отметку ответ�
     solution:'Карточки 1 и 3',
     explanation:'Сверьте пустые места.',
     manual:correct => calls.push(['answer', correct]),
-    hints:{prompt:'С чего начнём?', first:'Посмотри на полку.', example:'Сверим полку вместе.', used:[2], mark:level => calls.push(['hint',level])},
+    hints:{neutral:'Есть время подумать.', prompt:'С чего начнём?', first:'Посмотри на полку.', example:'Сверим полку вместе.', used:[2], mark:level => calls.push(['hint',level])},
   });
   assert.doesNotMatch(markup, /<details|<summary|<input|<textarea|data-choice|Скачать/);
-  assert.match(markup, /Тиль зовёт нас в каюту[\s\S]*Ответ ребёнка[\s\S]*Подсказки/);
-  for (const label of ['P1','P2','P3','P4','Учтена','С чего начнём?','Посмотри на полку.']) {
-    assert.ok(markup.includes(label), label);
+  assert.match(markup.replaceAll('\u00a0', ' '), /Тиль зовёт нас в каюту[\s\S]*Ответ ребёнка[\s\S]*Подсказки/);
+  for (const label of ['П0','П1','П2','П3','П4','Учтена','С чего начнём?','Посмотри на полку.']) {
+    assert.ok(markup.replaceAll('\u00a0', ' ').includes(label), label);
   }
   assert.match(key, /Правильный ответ[\s\S]*Карточки 1 и 3/);
   commands[0]();
   commands[1]();
   commands[2]();
   assert.deepEqual(calls, [['answer',true], ['answer',false], ['hint',1]]);
+});
+
+test('Игровую проверку и отметку устного ответа можно выполнить независимо', () => {
+  const {api} = boot();
+  const calls = [];
+  const {markup, key, commands} = api.coachFixture.content({
+    manual:correct => calls.push(['manual',correct]),
+    controls:[{label:'Проверить',run:() => calls.push(['board'])}],
+    solution:'Карточка 2',
+    assisted:() => calls.push(['assisted']),
+  });
+  assert.match(markup,/Ответ ребёнка[\s\S]*Выбор в игре[\s\S]*Проверить выбор[\s\S]*Устный ответ/);
+  assert.doesNotMatch(key,/Завершить с разбором|Пропустить/);
+  commands[0]();
+  commands[2]();
+  assert.deepEqual(calls, [['manual',true],['board']]);
+});
+
+test('Кораблик учитывается как пространственное мышление, пиратские подсказки идут от вида к деталям', () => {
+  assert.equal(coachScript.pirateSkills.planning, 'spatial');
+  assert.equal(coachScript.skills.spatial[0], 'Пространственное мышление');
+  assert.equal(coachScript.studioSkill({type:'route'}), 'route');
+  const {steps} = coachScript.pirateHints({family:'attention'}, 'answer');
+  assert.match(steps[0],/двух одного вида/);
+  assert.match(steps[1],/Совпадает всё/);
+  assert.match(steps[2],/шляпы/);
+  assert.match(gameTemplate('STUDIO_TEMPLATE'),/order-number[\s\S]*width: clamp\(29px, 3.35vw, 48px\)/);
 });
 
 test('Первая самостоятельная попытка, помощь и пропуски считаются раздельно', () => {
@@ -451,34 +480,41 @@ test('Первая самостоятельная попытка, помощь �
   assert.equal(summary.priority,'memory');
   assert.equal(summary.rows[1].skill,'strategy');
   const {api} = boot();
-  const {markup} = api.coachFixture.content({summary});
-  assert.match(markup,/33%/);
-  const family = api.coachFixture.familyResultMarkup(summary);
-  assert.match(family, /71%[\s\S]*5 из 7[\s\S]*29%[\s\S]*с ошибкой/);
-  assert.match(family, /Зрительная память[\s\S]*С подсказкой/);
-  assert.doesNotMatch(family, /Правильный ответ|Подсказки P|Уточнить в первую очередь/);
-  assert.match(markup,/Уточнить в первую очередь[\s\S]*Запоминание с опорой на образ[\s\S]*РЕБЁНКУ[\s\S]*РОДИТЕЛЮ/);
+  assert.doesNotMatch(api.coachFixture.content({summary}).markup,/Общая сводка|Когда сможете поговорить/);
+  const {markup} = api.coachFixture.content({finalSummary:summary});
+  assert.match(markup,/Верно[\s\S]*71%/);
+  assert.match(markup,/Верные ответы с первой попытки без подсказки/);
+  assert.match(markup, /71%[\s\S]*29%[\s\S]*Проверено ответов: 7/);
+  assert.match(markup, /Зрительно-пространственная память[\s\S]*с помощью: 2/);
+  assert.doesNotMatch(markup, /Правильный ответ|Подсказки П|ИМЯ_РОДИТЕЛЯ|Показать родителю|Ваши заметки/);
+  const conversation = api.coachFixture.conversationMarkup(summary);
+  assert.match(conversation,/Когда сможете поговорить с родителем наедине[\s\S]*ИМЯ_РОДИТЕЛЯ[\s\S]*Зрительно-пространственная память[\s\S]*вспоминает недавний рисунок[\s\S]*Перейти к презентации/);
   assert.doesNotMatch(markup, /Скачать|<details/);
-  const zero = api.coachFixture.content({summary:coachScript.summarize('Пусто',[])}).markup;
-  assert.match(zero,/Нет первых ответов без помощи/);
+  const zero = api.coachFixture.content({finalSummary:coachScript.summarize('Пусто',[])}).markup;
+  assert.match(zero,/Проверенных ответов нет/);
   assert.doesNotMatch(zero,/0%|NaN/);
 });
 
 test('Устные отметки и итог сохраняются после открытия прежней встречи', () => {
   const game = boot();
   game.host.create('', 1);
-  const run = {family:'attention', grade:1, records:[
+  const run = {id:'run-a', family:'attention', grade:1, records:[
     {task:{family:'attention'}, attempts:[{correct:false,help:0,source:'facilitator'}], skipped:true},
     {task:{family:'attention'}, attempts:[{correct:true,help:0,source:'facilitator'}], completed:true},
   ]};
   game.host.current().runs.push(run);
+  game.save();
+  assert.equal(game.api.coachFixture.meetingOverview(), null, 'Завершённая мини-игра не даёт общей сводки');
+  game.host.current().adventure = {status:'checkpoint', runIds:['run-a']};
+  assert.equal(game.api.coachFixture.meetingOverview(), null, 'Промежуточная остановка не даёт общей сводки');
+  game.host.current().adventure.status = 'complete';
   game.save();
   const reload = boot(game.localStorage, game.sessionStorage);
   const summary = reload.api.coachFixture.meetingOverview();
   assert.equal(summary.total.answered,2);
   assert.equal(summary.total.wrong,1);
   assert.equal(summary.total.skipped,1);
-  assert.match(reload.api.coachFixture.content({summary}).markup,/50%/);
+  assert.match(reload.api.coachFixture.content({finalSummary:summary}).markup,/50%/);
 });
 
 test('Пропуск последнего дубля проходит через обычное завершение игры', () => {
@@ -492,4 +528,84 @@ test('Пропуск последнего дубля проходит через
   });
   assert.equal(record.status,'skipped');
   assert.deepEqual(calls,['save','next']);
+});
+
+test('Речевые модули для пиратских заданий соответствуют П0–П4', () => {
+  const {api} = boot();
+  for (const grade of [1,2]) {
+    const families = api.PARTA_V31_BANK[grade];
+    for (const [family,tasks] of Object.entries(families)) {
+      for (const task of tasks) {
+        const phases = family === 'memory' ? ['spatial-ready','spatial-show','answer'] : ['answer'];
+        for (const phase of phases) {
+          const {neutral, steps} = coachScript.pirateHints(task, phase);
+          assert.equal(new Set([neutral, ...steps]).size, 5, task.fixedKey);
+          assert.ok([neutral, ...steps].every(line => typeof line === 'string' && !/undefined|неправильно|ты ошибся/i.test(line)), task.fixedKey);
+        }
+      }
+    }
+  }
+  for (let grade = 1; grade <= 4; grade++) {
+    for (let stage = 0; stage < 6; stage++) {
+      const intro = coachScript.storyVoice(grade, stage);
+      const bridge = coachScript.storyVoice(grade, stage, 'bridge');
+      assert.ok(intro && bridge && intro !== bridge);
+      assert.doesNotMatch(intro + bridge, /говорит:|ответил:|сказал:/);
+    }
+  }
+  const route = coachScript.studioHints({type:'route'}, 'answer', 'R');
+  assert.match(route.steps.at(-1), /стрелку вправо/);
+  assert.doesNotMatch(route.neutral, /вправо/);
+});
+
+test('Справка по навыку даёт бытовые и предметные примеры для возраста ребёнка', () => {
+  const template = gameTemplate('STUDIO_TEMPLATE');
+  const studioBlocks = vm.runInNewContext(template.match(/const BLOCKS = \[[\s\S]*?\n\];/)[0] + '\nBLOCKS', {A:[]});
+  const byAge = [
+    [1, Object.values(coachScript.pirateSkills)],
+    [3, ['memory', ...studioBlocks.flatMap(block => block.trials.map(coachScript.studioSkill))]],
+  ];
+  for (const [grade, skills] of byAge) {
+    for (const skill of new Set(skills)) {
+      const detail = coachScript.skillDetails(skill, grade);
+      assert.ok(detail?.explanation && detail.life.length >= 2 && detail.school.length >= 2, skill);
+      assert.ok(detail.school.every(row => row.grade >= grade && row.grade < grade + 2 && row.subject && row.task), skill);
+      assert.ok(detail.sources.every(source => source.url.startsWith('https://edsoo.ru/')), skill);
+    }
+  }
+  assert.notDeepEqual(coachScript.skillDetails('spatial', 1).school, coachScript.skillDetails('spatial', 3).school);
+  assert.equal(coachScript.skillDetails('spatial', 6), null);
+});
+
+test('Итоговые заметки сортируются по этапам и остаются в своём прохождении', () => {
+  const {api,host} = boot();
+  const scope = coachScript.studioRouteKey({runId:'take-2', startedAt:'same-time'});
+  const oldScope = coachScript.studioRouteKey({runId:'take-1', startedAt:'same-time'});
+  const newScope = coachScript.studioRouteKey({runId:'take-3'});
+  const session = host.current();
+  session.runs.push({id:'cabin', family:'memory'});
+  session.facilitatorNotes = {
+    [scope]: {
+      '4:2': {title:'Ключ переехал',text:'Отметка <проверена>',context:{stageNumber:5,stageName:'Загадки со съёмок',taskNumber:3}},
+      '0:1': {title:'Проверяем массу',text:'Заметка из старой версии'},
+      '0:2': {title:'Пустая',text:'  '},
+    },
+    [oldScope]: {'0:0':{title:'Прежний маршрут',text:'Старая отметка'}},
+    'island:old-run': {'cabin:1':{title:'Каюта капитана',text:'Сохранено в прежней версии'}},
+  };
+  const {notesForRoute,notesMarkup} = api.coachFixture;
+  const notes = notesForRoute(scope);
+  assert.equal(notes.length, 2);
+  assert.match(notesMarkup(notes), /Этап 1 · Контроль реквизита[\s\S]*Задание 2[\s\S]*Этап 5 · Загадки со съёмок[\s\S]*Задание 3[\s\S]*&lt;проверена&gt;/);
+  assert.doesNotMatch(notesMarkup(notes), /Старая отметка|Пустая/);
+  assert.equal(notesForRoute(newScope).length, 0);
+  assert.equal(coachScript.studioRouteKey({startedAt:'2026-01-01'}), 'studio:route:2026-01-01');
+  assert.match(notesMarkup(notesForRoute('island:old-run')), /Этап 2 · Каюта капитана[\s\S]*Задание 2/);
+
+  const template = gameTemplate('STUDIO_TEMPLATE');
+  const freshSource = template.match(/^function freshStudioProgress\([^]*?^\}/m)[0];
+  const fresh = vm.runInNewContext(freshSource + '\nfreshStudioProgress', {
+    STUDIO_LAUNCH_REVISION:1, STUDIO_CONTENT_REVISION:2, STUDIO_TRIAL_REVISION:9, studioRecord:() => ({}), crypto:{randomUUID},
+  });
+  assert.notEqual(coachScript.studioRouteKey(fresh()), coachScript.studioRouteKey(fresh()));
 });

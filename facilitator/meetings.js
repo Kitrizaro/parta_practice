@@ -19,7 +19,7 @@
     return totals;
   }
 
-  function attach(doc, host) {
+  function attach(doc, host, getConversation = () => '') {
     const dialog = doc.createElement('dialog');
     dialog.className = 'meeting-dialog';
     dialog.setAttribute('aria-labelledby', 'meeting-title');
@@ -29,12 +29,13 @@
     const content = dialog.querySelector('.meeting-content');
     const notice = dialog.querySelector('[role="status"]');
 
-    function show(titleText, html) {
+    function show(titleText, html, wide = false) {
+      dialog.classList.toggle('meeting-dialog--wide', wide);
       title.textContent = titleText;
       content.innerHTML = html;
       notice.textContent = '';
       if (!dialog.open) dialog.showModal();
-      content.scrollTop = 0;
+      dialog.scrollTop = 0;
       const focus = content.querySelector('[data-autofocus]') || dialog.querySelector('[data-private="close"]');
       focus.focus({preventScroll: true});
     }
@@ -47,12 +48,13 @@
         return '<li><div><strong>' + escape(item.label) + '</strong><small>' + group(item.grade) + when +
           '</small></div><button type="button" class="coach-button small" data-private="restore" data-id="' + escape(item.id) + '" aria-label="Открыть ' + escape(item.label) + '">Открыть</button></li>';
       }).join('');
-      const start = host.grades.map(grade =>
+      const start = host.groups.map(({grade, label}) =>
         '<button type="button" class="coach-button" data-private="begin" data-grade="' + grade + '">' +
-        'Новая встреча · ' + group(grade) + '</button>').join('');
+        'Новая встреча · ' + escape(label) + '</button>').join('');
       show('Встречи', '<section class="meeting-current"><div><small>Сейчас на экране</small><h3>' +
         escape(current.demo ? 'Свободная игра' : current.label) + '</h3><p>' + group(current.grade) + '</p></div></section>' +
         '<div class="meeting-toolbar">' + start + '</div>' +
+        (getConversation() ? '<button type="button" class="coach-button" data-private="conversation">Сценарий беседы после игры</button>' : '') +
         '<h3>Сохранённые встречи</h3>' + (rows ? '<ul class="meeting-list">' + rows + '</ul>' : '<p>Других сохранённых встреч пока нет.</p>'));
       notice.textContent = message;
     }
@@ -64,7 +66,10 @@
       event.preventDefault();
       try {
         if (action === 'close') dialog.close();
-        else if (action === 'restore') {
+        else if (action === 'conversation') {
+          const markup = getConversation();
+          if (markup) show('Сценарий беседы', markup);
+        } else if (action === 'restore') {
           host.restore(button.dataset.id);
           dialog.close();
         } else if (action === 'begin') {
@@ -75,9 +80,13 @@
         notice.textContent = error.message;
       }
     });
-    return {list, show};
+    function closeDetails() {
+      if (dialog.open && dialog.classList.contains('meeting-dialog--wide')) dialog.close();
+    }
+
+    return {list, show, closeDetails};
   }
-  const api = {attach, studioOutcomes};
+  const api = {attach, group, studioOutcomes};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PartaMeetingTools = api;
 })(typeof window === 'undefined' ? null : window);
